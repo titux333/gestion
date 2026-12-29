@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>StockApp | Sistema con Login</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, sans-serif; }
+    body { background: #0f172a; color: #f8fafc; min-height: 100vh; display: flex; justify-content: center; align-items: center; padding: 1rem; }
+    .box { background: #1e293b; padding: 2rem; border-radius: 12px; width: 100%; max-width: 650px; border: 1px solid #334155; }
+    .hidden { display: none; }
+    h2 { margin-bottom: 1rem; color: #38bdf8; }
+    input { width: 100%; padding: 0.75rem; margin-bottom: 0.85rem; border-radius: 6px; border: 1px solid #475569; background: #0f172a; color: white; }
+    button { padding: 0.7rem 1.2rem; border: none; border-radius: 6px; background: #38bdf8; color: #0f172a; font-weight: bold; cursor: pointer; }
+    .topbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; padding-bottom: 1rem; border-bottom: 1px solid #334155; }
+    table { width: 100%; border-collapse: collapse; margin-top: 1rem; }
+    th, td { text-align: left; padding: 0.7rem; border-bottom: 1px solid #334155; font-size: 0.9rem; }
+    .btn-sm { padding: 0.3rem 0.6rem; font-size: 0.8rem; margin-right: 0.3rem; }
+  </style>
+</head>
+<body>
+
+  <!-- Vista Login -->
+  <div class="box" id="authView" style="max-width: 400px;">
+    <h2>Acceso al Sistema</h2>
+    <p style="color:#94a3b8; font-size:0.9rem; margin-bottom:1rem;">Ingresá cualquier usuario y contraseña para probar la sesión.</p>
+    <form id="loginForm">
+      <input type="text" id="username" placeholder="Usuario (ej: admin)" required />
+      <input type="password" id="password" placeholder="Contraseña" required />
+      <button type="submit" style="width:100%;">Iniciar Sesión</button>
+    </form>
+  </div>
+
+  <!-- Vista Panel Protegido -->
+  <div class="box hidden" id="appView">
+    <div class="topbar">
+      <div>
+        <h2 style="margin:0;">Control de Inventario</h2>
+        <small style="color:#94a3b8;">Sesión activa: <strong id="userDisplay"></strong></small>
+      </div>
+      <button onclick="logout()" style="background:#ef4444; color:white;">Salir</button>
+    </div>
+
+    <form id="itemForm" style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+      <input type="text" id="itemName" placeholder="Artículo (ej: Pantalla Moto G13)" required style="flex:2; margin:0;" />
+      <input type="number" id="itemQty" placeholder="Stock" required style="flex:1; margin:0;" />
+      <button type="submit">+ Guardar</button>
+    </form>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Artículo</th>
+          <th>Stock</th>
+          <th>Acciones</th>
+        </tr>
+      </thead>
+      <tbody id="stockTable"></tbody>
+    </table>
+  </div>
+
+  <script>
+    const authView = document.getElementById('authView');
+    const appView = document.getElementById('appView');
+    let items = JSON.parse(localStorage.getItem('demo_stock')) || [
+      { id: 1, name: 'Cargador USB-C 20W', qty: 15 },
+      { id: 2, name: 'Funda Silicona', qty: 28 }
+    ];
+
+    function checkSession() {
+      const user = localStorage.getItem('demo_user');
+      if (user) {
+        authView.classList.add('hidden');
+        appView.classList.remove('hidden');
+        document.getElementById('userDisplay').textContent = user;
+        renderTable();
+      } else {
+        authView.classList.remove('hidden');
+        appView.classList.add('hidden');
+      }
+    }
+
+    document.getElementById('loginForm').addEventListener('submit', e => {
+      e.preventDefault();
+      localStorage.setItem('demo_user', document.getElementById('username').value);
+      checkSession();
+    });
+
+    function logout() {
+      localStorage.removeItem('demo_user');
+      checkSession();
+    }
+
+    function renderTable() {
+      const tbody = document.getElementById('stockTable');
+      tbody.innerHTML = items.map(item => `
+        <tr>
+          <td>${item.name}</td>
+          <td><strong>${item.qty} u.</strong></td>
+          <td>
+            <button class="btn-sm" onclick="updateQty(${item.id}, 1)">+1</button>
+            <button class="btn-sm" onclick="updateQty(${item.id}, -1)">-1</button>
+            <button class="btn-sm" style="background:#ef4444;color:white;" onclick="deleteItem(${item.id})">Borrar</button>
+          </td>
+        </tr>
+      `).join('');
+      localStorage.setItem('demo_stock', JSON.stringify(items));
+    }
+
+    document.getElementById('itemForm').addEventListener('submit', e => {
+      e.preventDefault();
+      items.push({
+        id: Date.now(),
+        name: document.getElementById('itemName').value,
+        qty: Number(document.getElementById('itemQty').value)
+      });
+      e.target.reset();
+      renderTable();
+    });
+
+    function updateQty(id, delta) {
+      items = items.map(i => i.id === id ? { ...i, qty: Math.max(0, i.qty + delta) } : i);
+      renderTable();
+    }
+
+    function deleteItem(id) {
+      items = items.filter(i => i.id !== id);
+      renderTable();
+    }
+
+    checkSession();
+  </script>
+</body>
+</html>
